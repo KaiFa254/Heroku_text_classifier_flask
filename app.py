@@ -14,6 +14,10 @@ print("Loading model... Please wait.")
 # EXAMPLE: Imagine 'model.joblib' is a saved video game character. `joblib.load` loads that character into the game world so you can play with it.
 model = joblib.load("model.joblib")
 print("Model loaded successfully!")
+# Load the label encoder you saved earlier
+label_encoder = joblib.load("label_encoder.joblib")
+print("Model and encoder loaded successfully!")
+
 
 # 2. Create a Flask application instance.
 # This is the core of our web app. The variable `app` represents our entire application.
@@ -52,23 +56,28 @@ def predict():
     # We use the key 'user_text' to get the value the user typed into that specific box.
     user_text = request.form['user_text'] # e.g., user_text = "The stock market crashed today."
 
-    # Now, use the loaded machine learning model to make a prediction!
-    # Our model was trained to take text and output a category.
-    # IMPORTANT: The `.predict()` method expects a list of text samples, even if it's just one.
-    # That's why we put `user_text` inside square brackets: `[user_text]`.
-    # EXAMPLE: It's like asking the model to classify a list of news headlines, even if our list only has one headline in it.
-    prediction = model.predict([user_text]) # e.g., prediction = ['Finance']
+      # Make prediction using the model
+    pred_encoded = model.predict([user_text])  # prediction is numeric (encoded label)
 
-    # The `prediction` variable now holds a list of answers. Since we only sent one piece of text, we want the first (and only) answer in that list.
-    predicted_class = prediction[0] # e.g., predicted_class = 'Finance'
+    # Decode back to the original class (e.g., "Positive emotion", "Negative emotion")
+    predicted_class = label_encoder.inverse_transform(pred_encoded)[0]
 
+    # Get probability distribution for all classes
+    pred_probs = model.predict_proba([user_text])[0]  # array of probabilities
+
+
+     # Map each class to its probability
+    class_probs = dict(zip(label_encoder.classes_, pred_probs * 100))  # convert to %
+
+    # Send prediction + probabilities to template
     # We need to show the result to the user. We'll send them back to a webpage.
     # We will render the same 'index.html' template, but this time we will also send some extra information with it.
     # `prediction_text` and `user_input` are variables we are passing to the HTML template.
     # The template can use these to display the prediction and keep the text the user typed in the box.
     return render_template('index.html',
                            prediction_text=f'Predicted Category: {predicted_class}', # e.g., "Predicted Category: Finance"
-                           user_input=user_text) # e.g., keeps "The stock market crashed today." in the text box
+                           user_input=user_text,
+                           class_probs=class_probs) # e.g., keeps "The stock market crashed today." in the text box
 
 # 5. Run the application.
 # This is the command that actually starts the web server and makes the app live.

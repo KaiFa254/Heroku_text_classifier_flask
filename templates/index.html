@@ -1,84 +1,97 @@
-<!-- This tells the web browser what type of document to expect. HTML is the standard language for web pages. -->
 <!DOCTYPE html>
-<!-- The <html> tag is the root element of our entire webpage. Everything else goes inside it. -->
 <html>
-<!-- The <head> section contains meta-information about the webpage that isn't displayed directly on the page itself. -->
 <head>
-    <!-- The <title> defines what appears in the browser's tab or title bar. -->
     <title>My First ML App</title>
-
-    <!-- The <style> tag is where we write CSS code to make our webpage look nice (colors, fonts, layout). -->
     <style>
-        /* Targets the entire body of the webpage. */
+        /* General page styling */
         body {
-            font-family: Arial; /* Uses the Arial font for all text */
-            margin: 40px; /* Adds 40 pixels of space around the edges of the page */
+            font-family: Arial;
+            margin: 40px;
         }
-        /* Creates a class called 'container'. We can apply this to any HTML element (like the <div> below) to give it these styles. */
+
+        /* Center content area */
         .container {
-            width: 60%; /* Makes the container take up 60% of the browser window's width */
+            width: 60%;
         }
-        /* Targets all text input boxes on the page. */
+
+        /* Input text box styling */
         input[type=text] {
-            width: 100%; /* Makes the text box as wide as its container */
-            padding: 10px; /* Adds 10px of space inside the text box, so the text isn't cramped */
-            margin: 10px 0; /* Adds 10px of space above and below the text box */
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
         }
-        /* Targets the submit button (the "Predict!" button). */
+
+        /* Submit button styling */
         input[type=submit] {
-            background-color: #4CAF50; /* Gives the button a nice green color */
-            color: white; /* Makes the text on the button white */
-            padding: 12px; /* Adds space inside the button to make it bigger */
-            border: none; /* Removes the default ugly border around the button */
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px;
+            border: none;
         }
-        /* EXAMPLE: This CSS is like giving the webpage a paint job and furniture layout instructions. */
+
+        /* Space above the chart */
+        #probChart {
+            margin-top: 20px;
+        }
     </style>
 </head>
-<!-- The <body> section contains all the visible content of the webpage that users actually see. -->
 <body>
-    <!-- A <div> is a generic container used to group elements together for styling and layout.
-         We are giving it the class "container" to apply the styles we defined above. -->
     <div class="container">
-        <!-- The <h1> tag is for the most important headline on the page (biggest size). -->
+        <!-- App title and intro -->
         <h1>Text Classification Model</h1>
-        <!-- The <p> tag is for a paragraph of text. -->
         <p>Enter your text below and the model will predict its category.</p>
 
-        <!-- The <form> element is crucial. It creates a form that users can fill out and submit.
-             action="/predict": This tells the browser WHERE to send the form data when submitted.
-                 It matches the `@app.route('/predict')` in our Flask app.py file.
-             method="post": This tells the browser HOW to send the data.
-                 'POST' is a secure method for sending data that hides it in the request body (good for passwords, predictions, etc.).
-                 This matches the `methods=['POST']` in our Flask route. -->
+        <!-- Form where user inputs text -->
         <form action="/predict" method="post">
-            <!-- This is a text input field where the user types their text.
-                 name="user_text": This is the key for the data. When the form is submitted,
-                 Flask uses this name (`request.form['user_text']`) to get the value the user typed.
-                 placeholder="Type something here...": This is the faint gray text that appears inside the empty box as a hint.
-                 value="{{ user_input if user_input else '' }}": This is JINJA TEMPLATE code, not pure HTML.
-                     It's a small Python-like expression that Flask processes before sending the HTML to the browser.
-                     SCENARIO: After the user submits the form, the `predict()` function in app.py sends us back to this page.
-                     It might also send a variable called `user_input` (which contains the text they just typed).
-                     This line checks: "If the `user_input` variable exists, put it here as the value. If it doesn't, just leave the value empty ('')."
-                     This is what keeps your typed text in the box after you hit "Predict!" instead of making it disappear. -->
-            <input type="text" name="user_text" placeholder="Type something here..." value="{{ user_input if user_input else '' }}">
-            <!-- This creates the submit button. When clicked, it triggers the form to send its data to the "/predict" URL. -->
+            <!-- Keep the previous input text after prediction -->
+            <input type="text" name="user_text" placeholder="Type something here..." 
+                   value="{{ user_input if user_input else '' }}">
             <input type="submit" value="Predict!">
         </form>
-        <!-- EXAMPLE: Think of the form as a paper questionnaire. The `action` is the office mailbox you send it to.
-             The `method` is the envelope you put it in. Each `<input>` is a question on the form. -->
 
-        <!-- This is more Jinja Template code. It creates a conditional block.
-             It checks: "Did the Flask app send a variable called `prediction_text` when it rendered this template?"
-             If yes, it will generate the HTML inside the block. If no, it will generate nothing here. -->
+        <!-- Display the prediction result -->
         {% if prediction_text %}
-            <!-- If the condition is true, this <h3> (a smaller headline) will be displayed. -->
-            <!-- The double curly braces `{{ prediction_text }}` means: "Insert the value of the `prediction_text` variable here." -->
             <h3>{{ prediction_text }}</h3>
+            <p><b>Your input:</b> {{ user_input }}</p>
         {% endif %}
-        <!-- SCENARIO: The first time you load the page, `prediction_text` is empty, so this area shows nothing.
-             After you submit the form, the `predict()` function in app.py runs and renders the template with `prediction_text='Predicted Category: Finance'`.
-             This code then sees that variable exists, and generates: <h3>Predicted Category: Finance</h3> -->
+
+        <!-- Show probability chart only if Flask passed class_probs -->
+        {% if class_probs %}
+            <h4>Prediction Confidence</h4>
+            
+            <!-- Chart.js canvas element -->
+            <canvas id="probChart" width="400" height="200"></canvas>
+
+            <!-- Load Chart.js library -->
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+            <!-- Script to generate the bar chart -->
+            <script>
+                const ctx = document.getElementById('probChart').getContext('2d');
+                const probChart = new Chart(ctx, {
+                    type: 'bar',  // Bar chart type
+                    data: {
+                        /* Labels = class names (keys from dictionary) */
+                        labels: {{ class_probs.keys()|list|tojson }},
+                        
+                        /* Data = probability values (%) */
+                        datasets: [{
+                            label: 'Probability (%)',
+                            data: {{ class_probs.values()|list|tojson }},
+                            
+                            /* Colors for each bar */
+                            backgroundColor: ['#36a2eb', '#ff6384', '#ffcd56']
+                        }]
+                    },
+                    options: {
+                        /* Ensure y-axis starts at 0 and max is 100% */
+                        scales: {
+                            y: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            </script>
+        {% endif %}
     </div>
 </body>
 </html>
