@@ -1,0 +1,71 @@
+# This is a requirements.txt file.
+# It's a simple text file that lists all the Python packages (libraries) your project depends on.
+# Think of it as a "shopping list" for the Heroku server. When you deploy your app,
+# Heroku reads this file and automatically runs `pip install` for every package listed here.
+
+# Core web framework
+
+# Flask: The main web framework. This is the tool that creates your website's structure,
+# handles incoming requests from users' browsers, and sends back responses.
+# Version 2.3.3 is specified to ensure compatibility and avoid unexpected breaks from future updates.
+Flask==2.3.3
+
+# Production server
+
+# Gunicorn: The "Green Unicorn" is a production-ready WSGI HTTP Server.
+# WHY: While Flask's built-in server is great for development on your own machine, it's not secure or powerful enough for real websites that many people visit.
+# Gunicorn is a robust, professional-grade server that can handle multiple user requests at the same time.
+# It's the server that will actually run your Flask app on Heroku.
+# Example: If Flask is your car's engine, Gunicorn is the professional driver who knows how to handle it on a race track.
+gunicorn==21.2.0
+
+
+# Machine learning libraries
+
+# scikit-learn: This is the core machine learning library you used to build your model.
+# It contains the TfidfVectorizer, LogisticRegression, and RandomizedSearchCV classes.
+# Without this, your app cannot load your model or make predictions.
+# Version 1.3.0 is specified to match the version you (likely) used to train the model.
+scikit-learn==1.3.0
+
+# joblib: This is the library you used to save (`dump`) and load (`load`) your trained model from the .joblib file.
+# It's efficient at storing large numpy arrays, which are common in machine learning models.
+joblib==1.3.2
+
+# imbalanced-learn: You used the RandomOverSampler from this library in your pipeline.
+# Even though the final model is saved, the loading process needs to understand what a "RandomOverSampler" is.
+# If this package is missing, joblib will fail when trying to load your model.joblib file because it won't recognize that component.
+imbalanced-learn==0.10.1
+
+
+# Numerical computation (dependencies for scikit-learn)
+
+# numpy: The fundamental package for scientific computing in Python. It provides support for large, multi-dimensional arrays and matrices.
+# scikit-learn, pandas, and many other data science libraries are built on top of numpy and require it to run.
+numpy==1.24.3
+
+# scipy: A library for mathematics, science, and engineering. It builds on numpy and provides more advanced functions.
+# scikit-learn depends on both numpy and scipy for many of its algorithms and operations.
+scipy==1.10.1
+
+# threadpoolctl: This is a utility to control the number of threads used by native libraries (like those powering numpy and scikit-learn).
+# It helps avoid overloading the server where your app is running. It's often a hidden dependency of scikit-learn,
+# and explicitly including it prevents potential warnings or errors on the Heroku platform.
+threadpoolctl==3.2.0
+
+# Text processing (needed for your preprocessing)
+# nltk: The Natural Language Toolkit is a popular library for working with human language data (text).
+# You used it for tokenization and stopword removal in your text preprocessing function.
+# Including it here ensures that all the necessary components for text processing are available when your app runs
+
+nltk==3.8.1
+
+# ----------------------------------------------------------------------------
+# IMPORTANT NOTE: WHAT'S *NOT* ON THE LIST?
+# ----------------------------------------------------------------------------
+# pandas: You probably used pandas for data analysis and training, but your final Flask app only uses the model.
+# The model itself (the .joblib file) contains only the numpy arrays and parameters it learned; it doesn't need pandas to run.
+# Leaving out unnecessary packages makes your deployment smaller and faster.
+
+# jupyter, matplotlib, seaborn, etc.: These are development tools. Your live web app doesn't need them to serve predictions.
+# They are not included for the same reason - to keep the deployment lean.
